@@ -1,0 +1,282 @@
+﻿@model IEnumerable<SistemaPermisos.Models.ReporteDano>
+
+@{
+    ViewData["Title"] = "Reportes de Daños";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-exclamation-triangle text-danger me-2"></i>
+            Reportes de Daños
+        </h2>
+        <a asp-action="Create" class="btn btn-danger">
+            <i class="fas fa-plus me-1"></i>
+            Nuevo Reporte
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card shadow">
+        <div class="card-body">
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>
+                                    <i class="fas fa-desktop me-1"></i>
+                                    Equipo
+                                </th>
+                                <th>
+                                    <i class="fas fa-map-marker-alt me-1"></i>
+                                    Ubicación
+                                </th>
+                                <th>
+                                    <i class="fas fa-user me-1"></i>
+                                    Reportado por
+                                </th>
+                                <th>
+                                    <i class="fas fa-calendar me-1"></i>
+                                    Fecha
+                                </th>
+                                <th>
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Estado
+                                </th>
+                                <th>
+                                    <i class="fas fa-cogs me-1"></i>
+                                    Acciones
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@Html.DisplayFor(modelItem => item.Equipo)</strong>
+                                    </td>
+                                    <td>@Html.DisplayFor(modelItem => item.Ubicacion)</td>
+                                    <td>
+                                        <i class="fas fa-user-circle me-1"></i>
+                                        @Html.DisplayFor(modelItem => item.Usuario.Nombre)
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            @item.FechaReporte.ToString("dd/MM/yyyy HH:mm")
+                                        </small>
+                                    </td>
+                                    <td>
+                                        @if (item.Estado == "Pendiente")
+                                        {
+                                            <span class="badge bg-warning text-dark">
+                                                <i class="fas fa-clock me-1"></i>
+                                                Pendiente
+                                            </span>
+                                        }
+                                        else if (item.Estado == "En Proceso")
+                                        {
+                                            <span class="badge bg-info">
+                                                <i class="fas fa-cog me-1"></i>
+                                                En Proceso
+                                            </span>
+                                        }
+                                        else if (item.Estado == "Resuelto")
+                                        {
+                                            <span class="badge bg-success">
+                                                <i class="fas fa-check me-1"></i>
+                                                Resuelto
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">
+                                                @item.Estado
+                                            </span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a asp-action="Details" asp-route-id="@item.Id"
+                                               class="btn btn-sm btn-outline-primary" title="Ver detalles">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+
+                                            @if (Context.Session.GetString("UsuarioRol") == "Admin" ||
+                                           item.UsuarioId == Context.Session.GetInt32("UsuarioId"))
+                                            {
+                                                <a asp-action="Edit" asp-route-id="@item.Id"
+                                                   class="btn btn-sm btn-outline-warning" title="Editar">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                            }
+
+                                            @if (Context.Session.GetString("UsuarioRol") == "Admin" ||
+                                           Context.Session.GetString("UsuarioRol") == "Supervisor")
+                                            {
+                                                @if (item.Estado == "Pendiente")
+                                                {
+                                                    <button class="btn btn-sm btn-outline-success"
+                                                            onclick="resolverReporte(@item.Id)" title="Resolver">
+                                                        <i class="fas fa-check"></i>
+                                                    </button>
+                                                }
+                                            }
+
+                                            @if (Context.Session.GetString("UsuarioRol") == "Admin")
+                                            {
+                                                <button class="btn btn-sm btn-outline-danger"
+                                                        onclick="eliminarReporte(@item.Id)" title="Eliminar">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No hay reportes registrados</h5>
+                    <p class="text-muted">Cuando se reporten daños, aparecerán aquí.</p>
+                    <a asp-action="Create" class="btn btn-danger">
+                        <i class="fas fa-plus me-1"></i>
+                        Crear Primer Reporte
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Modal para resolver reporte -->
+<div class="modal fade" id="resolverModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-check-circle me-2"></i>
+                    Resolver Reporte
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="resolverForm">
+                <div class="modal-body">
+                    <input type="hidden" id="reporteId" />
+
+                    <div class="mb-3">
+                        <label for="resolucion" class="form-label">Estado de Resolución</label>
+                        <select id="resolucion" class="form-select" required>
+                            <option value="">Seleccione...</option>
+                            <option value="En Proceso">En Proceso</option>
+                            <option value="Resuelto">Resuelto</option>
+                            <option value="No Procede">No Procede</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="observaciones" class="form-label">Observaciones</label>
+                        <textarea id="observaciones" class="form-control" rows="3"
+                                  placeholder="Comentarios adicionales sobre la resolución..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-save me-1"></i>
+                        Guardar Resolución
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function resolverReporte(id) {
+            $('#reporteId').val(id);
+            $('#resolverModal').modal('show');
+        }
+
+        function eliminarReporte(id) {
+            if (confirm('¿Está seguro de que desea eliminar este reporte?')) {
+                $.ajax({
+                    url: '@Url.Action("Delete", "Reportes")/' + id,
+                    type: 'POST',
+                    data: {
+                        __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            location.reload();
+                        } else {
+                            alert('Error: ' + response.message);
+                        }
+                    },
+                    error: function() {
+                        alert('Ocurrió un error al eliminar el reporte.');
+                    }
+                });
+            }
+        }
+
+        $('#resolverForm').on('submit', function(e) {
+            e.preventDefault();
+
+            var id = $('#reporteId').val();
+            var resolucion = $('#resolucion').val();
+            var observaciones = $('#observaciones').val();
+
+            if (!resolucion) {
+                alert('Por favor, seleccione un estado de resolución.');
+                return;
+            }
+
+            $.ajax({
+                url: '@Url.Action("Resolve", "Reportes")/' + id,
+                type: 'POST',
+                data: {
+                    resolucion: resolucion,
+                    observaciones: observaciones,
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function(response) {
+                    if (response.success) {
+                        $('#resolverModal').modal('hide');
+                        location.reload();
+                    } else {
+                        alert('Error: ' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('Ocurrió un error al resolver el reporte.');
+                }
+            });
+        });
+    </script>
+}
